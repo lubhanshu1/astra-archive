@@ -57,7 +57,7 @@ export default function Home() {
           </div>
           <div>
             <div className="text-slate-700 mb-1">ARCHIVE STATUS</div>
-            <div className="text-cyan-400/80">15 ASSETS VERIFIED</div>
+            <div className="text-cyan-400/80">15 ASSETS INDEXED</div>
           </div>
           <div>
             <div className="text-slate-700 mb-1">WEBGL RENDERER</div>
