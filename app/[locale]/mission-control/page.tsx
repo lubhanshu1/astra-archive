@@ -4,6 +4,19 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchISS, fetchAPOD, fetchNextLaunch, fetchNEOs } from '@/lib/api';
 import { IssGlobe } from '@/components/3d/ClientWrappers';
 
+type NearEarthObject = {
+    id: string;
+    name: string;
+    estimated_diameter?: {
+        meters?: { estimated_diameter_max?: number };
+    };
+    close_approach_data?: Array<{
+        miss_distance?: { kilometers?: string };
+        relative_velocity?: { kilometers_per_second?: string };
+    }>;
+    is_potentially_hazardous_asteroid: boolean;
+};
+
 const queryOptions = { retry: 1, refetchOnWindowFocus: false };
 
 export default function MissionControlPage() {
@@ -35,7 +48,7 @@ export default function MissionControlPage() {
     const iss = issQuery.data;
     const apod = apodQuery.data;
     const launch = launchQuery.data;
-    const neos = neoQuery.data;
+    const neos = neoQuery.data as NearEarthObject[] | undefined;
 
     return (
         <div className="max-w-screen-2xl mx-auto px-6 py-8">
@@ -141,7 +154,7 @@ export default function MissionControlPage() {
                                 </tr>
                             </thead>
                             <tbody className="text-slate-300">
-                                {neos?.slice(0, 5).map((neo: any) => {
+                                {neos?.slice(0, 5).map((neo) => {
                                     const approach = neo.close_approach_data?.[0];
                                     return (
                                         <tr key={neo.id} className="border-b border-white/5 hover:bg-white/5">
