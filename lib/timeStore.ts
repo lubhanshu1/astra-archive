@@ -1,35 +1,52 @@
 import { create } from 'zustand';
 
+export type PlaybackSpeed = 'REALTIME' | 'DAY' | 'MONTH' | 'YEAR' | 'DECADE';
+
 interface TimeState {
     currentYear: number;
     isPlaying: boolean;
-    playbackSpeed: 'REALTIME' | 'DAY' | 'MONTH' | 'YEAR' | 'DECADE';
+    playbackSpeed: PlaybackSpeed;
     play: () => void;
     pause: () => void;
-    setSpeed: (speed: 'REALTIME' | 'DAY' | 'MONTH' | 'YEAR' | 'DECADE') => void;
+    setSpeed: (speed: PlaybackSpeed) => void;
     jumpToYear: (year: number) => void;
     tick: () => void;
 }
 
+const MIN_YEAR = 1957;
+const MAX_YEAR = 2026;
+
+// Each UI tick represents this much historical time.
+const YEAR_INCREMENT: Record<PlaybackSpeed, number> = {
+    REALTIME: 1 / (365 * 24),
+    DAY: 1 / 365,
+    MONTH: 1 / 12,
+    YEAR: 1,
+    DECADE: 10,
+};
+
 export const useTimeStore = create<TimeState>((set, get) => ({
-    currentYear: 2026,
+    currentYear: MAX_YEAR,
     isPlaying: false,
     playbackSpeed: 'YEAR',
-    play: () => set({ isPlaying: true }),
+    play: () => {
+        if (get().currentYear >= MAX_YEAR) set({ currentYear: MIN_YEAR, isPlaying: true });
+        else set({ isPlaying: true });
+    },
     pause: () => set({ isPlaying: false }),
     setSpeed: (speed) => set({ playbackSpeed: speed }),
-    jumpToYear: (year) => set({ currentYear: Math.max(1957, Math.min(2026, year)) }),
+    jumpToYear: (year) => set({
+        currentYear: Number.isFinite(year) ? Math.max(MIN_YEAR, Math.min(MAX_YEAR, year)) : MIN_YEAR,
+    }),
     tick: () => {
         const { currentYear, isPlaying, playbackSpeed } = get();
         if (!isPlaying) return;
 
-        let increment = 0;
-        if (playbackSpeed === 'YEAR') increment = 1;
-        if (playbackSpeed === 'DECADE') increment = 10;
-        // Simplified increments for prototype
-
-        const nextYear = currentYear + increment;
-        if (nextYear > 2026) set({ currentYear: 2026, isPlaying: false });
-        else set({ currentYear: nextYear });
-    }
+        const nextYear = currentYear + YEAR_INCREMENT[playbackSpeed];
+        if (nextYear >= MAX_YEAR) {
+            set({ currentYear: MAX_YEAR, isPlaying: false });
+        } else {
+            set({ currentYear: nextYear });
+        }
+    },
 }));
