@@ -21,7 +21,6 @@ function getServerSnapshot() {
 
 export default function OfflineBanner() {
     const isOffline = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-
     if (!isOffline) return null;
 
     return (
