@@ -8,7 +8,7 @@ export default function AboutPage() {
                 <section>
                     <h2 className="text-xl font-bold text-white mb-4 border-b border-white/10 pb-2">PROJECT DIRECTIVE</h2>
                     <p>
-                        ASTRA is an interactive digital archive designed to preserve, reconstruct, and explore humanity's journey beyond Earth.
+                        ASTRA is an interactive digital archive designed to preserve, reconstruct, and explore humanity&apos;s journey beyond Earth.
                         It combines historical telemetry, simulated orbital mechanics, and interactive WebGL reconstructions to bring space history to life.
                     </p>
                 </section>

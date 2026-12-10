@@ -1,28 +1,63 @@
-export const NASA_API_KEY = 'sQ1a7DyJcEp2wYaIeHhNhigXdaccf6bRo0QbNgj7'
-
-export async function fetchISS() {
-    const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544')
-    if (!res.ok) throw new Error('ISS telemetry offline')
-    return res.json()
+// Browser-safe Mission Control API client. NASA credentials remain on the server.
+export interface IssTelemetry {
+    latitude: number;
+    longitude: number;
+    altitude: number;
+    velocity: number;
+    visibility?: string;
 }
 
-export async function fetchAPOD() {
-    const res = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${NASA_API_KEY}`)
-    if (!res.ok) throw new Error('NASA APOD offline')
-    return res.json()
+export interface ApodResponse {
+    media_type: string;
+    url?: string;
+    title: string;
+    explanation: string;
 }
 
-export async function fetchNextLaunch() {
-    const res = await fetch('https://lldev.thespacedevs.com/2.2.0/launch/upcoming/?limit=1')
-    if (!res.ok) throw new Error('Launch Library offline')
-    const data = await res.json()
-    return data.results[0]
+export interface LaunchResponse {
+    net?: string;
+    name: string;
+    launch_service_provider?: { name: string };
+    pad?: { name: string };
 }
 
-export async function fetchNEOs() {
-    const today = new Date().toISOString().split('T')[0]
-    const res = await fetch(`https://api.nasa.gov/neo/rest/v1/feed?start_date=${today}&end_date=${today}&api_key=${NASA_API_KEY}`)
-    if (!res.ok) throw new Error('NASA NeoWs offline')
-    const data = await res.json()
-    return data.near_earth_objects[today] || []
+export interface NearEarthObject {
+    id: string;
+    name: string;
+    estimated_diameter?: { meters?: { estimated_diameter_max?: number } };
+    close_approach_data?: Array<{
+        miss_distance?: { kilometers?: string };
+        relative_velocity?: { kilometers_per_second?: string };
+    }>;
+    is_potentially_hazardous_asteroid: boolean;
+}
+
+async function requestJson<T>(resource: 'iss' | 'apod' | 'launch' | 'neos'): Promise<T> {
+    const response = await fetch(`/api/mission-control/${resource}`, {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+    });
+
+    if (!response.ok) {
+        const body: { error?: string } | null = await response.json().catch(() => null);
+        throw new Error(body?.error || `Mission Control request failed (${response.status})`);
+    }
+
+    return response.json() as Promise<T>;
+}
+
+export function fetchISS(): Promise<IssTelemetry> {
+    return requestJson<IssTelemetry>('iss');
+}
+
+export function fetchAPOD(): Promise<ApodResponse> {
+    return requestJson<ApodResponse>('apod');
+}
+
+export function fetchNextLaunch(): Promise<LaunchResponse | null> {
+    return requestJson<LaunchResponse | null>('launch');
+}
+
+export function fetchNEOs(): Promise<NearEarthObject[]> {
+    return requestJson<NearEarthObject[]>('neos');
 }

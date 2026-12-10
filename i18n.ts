@@ -1,13 +1,16 @@
 import { getRequestConfig } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-const locales = ['en', 'hi'];
+const messageLoaders = {
+    en: () => import('./messages/en.json'),
+    hi: () => import('./messages/hi.json'),
+};
 
 export default getRequestConfig(async ({ locale }) => {
-    if (!locales.includes(locale as any)) notFound();
+    if (!locale || !(locale in messageLoaders)) notFound();
 
-    return {
-        locale: locale as string, // Added "as string" to bypass the undefined type error
-        messages: (await import(`./messages/${locale}.json`)).default
-    };
+    const selectedLocale = locale as keyof typeof messageLoaders;
+    const messages = await messageLoaders[selectedLocale]();
+
+    return { locale: selectedLocale, messages: messages.default };
 });
