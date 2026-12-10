@@ -1,93 +1,105 @@
-'use client'
-import { useRouter, useSearchParams } from 'next/navigation';
+'use client';
+
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useCallback } from 'react';
+
+const categories = [
+    'Launch Vehicle', 'Lander', 'Space Probe', 'Space Telescope', 'Rover',
+    'Spacecraft', 'Space Station', 'Lander/Rover', 'Orbiter', 'Solar Observatory', 'Satellite',
+];
+
+const organizations = [
+    'NASA', 'NASA/ESA', 'NASA/ESA/CSA',
+    'NASA/Roscosmos/JAXA/ESA/CSA', 'ISRO', 'Soviet Space Program',
+];
+
+const destinations = [
+    'Earth Orbit', 'Moon', 'Mars', 'Outer Solar System', 'Sun-Earth L1', 'Sun-Earth L2',
+];
 
 export default function FilterPanel() {
     const router = useRouter();
+    const pathname = usePathname();
     const searchParams = useSearchParams();
 
-    // Deterministically update the URL parameters without AI
-    const createQueryString = useCallback(
-        (name: string, value: string) => {
-            const params = new URLSearchParams(searchParams.toString());
-            if (value) params.set(name, value);
-            else params.delete(name);
-            return params.toString();
-        },
-        [searchParams]
-    );
+    const updateFilter = useCallback((name: string, value: string) => {
+        const params = new URLSearchParams(searchParams.toString());
+        if (value) params.set(name, value);
+        else params.delete(name);
 
-    const handleFilterChange = (key: string, value: string) => {
-        router.push('?' + createQueryString(key, value));
-    };
+        const query = params.toString();
+        router.push(query ? `${pathname}?${query}` : pathname);
+    }, [pathname, router, searchParams]);
 
-    const activeFilters = Array.from(searchParams.entries());
+    const activeFilters = Array.from(searchParams.entries())
+        .filter(([key]) => ['category', 'organization', 'destination'].includes(key));
 
     return (
-        <div className="p-4 font-mono text-xs text-slate-300 flex flex-col h-full overflow-y-auto">
-            <div className="text-cyan-500 font-bold mb-4 tracking-widest border-b border-slate-800 pb-2">ADVANCED FILTERS</div>
+        <div className="p-4 font-mono text-xs text-slate-300 flex flex-col gap-5">
+            <div className="text-cyan-500 font-bold tracking-widest border-b border-slate-800 pb-2">
+                RESEARCH FILTERS
+            </div>
 
-            {/* Active Filter Tokens */}
             {activeFilters.length > 0 && (
-                <div className="mb-6 flex flex-wrap gap-2">
-                    {activeFilters.map(([key, val]) => (
-                        <span
-                            key={key}
-                            onClick={() => handleFilterChange(key, '')}
-                            className="bg-cyan-900/30 border border-cyan-700/50 text-cyan-300 px-2 py-1 flex items-center gap-2 cursor-pointer hover:bg-red-900/50 hover:border-red-700 hover:text-red-400 transition-colors"
-                        >
-                            [{val.toUpperCase()} &times;]
-                        </span>
-                    ))}
+                <div>
+                    <div className="text-slate-500 mb-2">ACTIVE FILTERS</div>
+                    <div className="flex flex-wrap gap-2">
+                        {activeFilters.map(([key, value]) => (
+                            <button
+                                key={key}
+                                type="button"
+                                onClick={() => updateFilter(key, '')}
+                                className="bg-cyan-900/30 border border-cyan-700/50 text-cyan-300 px-2 py-1 hover:bg-red-900/50 hover:border-red-700 hover:text-red-300 transition-colors"
+                                aria-label={`Remove ${key} filter`}
+                            >
+                                {value.toUpperCase()} ×
+                            </button>
+                        ))}
+                        <button type="button" onClick={() => router.push(pathname)} className="text-slate-500 underline">
+                            CLEAR ALL
+                        </button>
+                    </div>
                 </div>
             )}
 
-            <div className="space-y-4">
-                <div>
-                    <label className="text-slate-500 block mb-1">CATEGORY</label>
-                    <select
-                        className="w-full bg-slate-900 border border-slate-700 p-2 text-slate-300 outline-none focus:border-cyan-500"
-                        onChange={(e) => handleFilterChange('category', e.target.value)}
-                        value={searchParams.get('category') || ''}
-                    >
-                        <option value="">ALL CATEGORIES</option>
-                        <option value="Launch Vehicle">Launch Vehicle</option>
-                        <option value="Lander">Lander</option>
-                        <option value="Rover">Rover</option>
-                        <option value="Probe">Probe</option>
-                    </select>
-                </div>
+            <div>
+                <label htmlFor="research-category" className="text-slate-500 block mb-2">CATEGORY</label>
+                <select
+                    id="research-category"
+                    className="w-full bg-slate-950 border border-slate-700 p-2 text-slate-300 outline-none focus:border-cyan-500"
+                    onChange={(event) => updateFilter('category', event.target.value)}
+                    value={searchParams.get('category') || ''}
+                >
+                    <option value="">ALL CATEGORIES</option>
+                    {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                </select>
+            </div>
 
-                <div>
-                    <label className="text-slate-500 block mb-1">ORGANIZATION</label>
-                    <select
-                        className="w-full bg-slate-900 border border-slate-700 p-2 text-slate-300 outline-none focus:border-cyan-500"
-                        onChange={(e) => handleFilterChange('organization', e.target.value)}
-                        value={searchParams.get('organization') || ''}
-                    >
-                        <option value="">ALL ORGANIZATIONS</option>
-                        <option value="NASA (USA)">NASA (USA)</option>
-                        <option value="ISRO (India)">ISRO (India)</option>
-                        <option value="Roscosmos (Russia)">Roscosmos (Russia)</option>
-                        <option value="ESA (Europe)">ESA (Europe)</option>
-                    </select>
-                </div>
+            <div>
+                <label htmlFor="research-organization" className="text-slate-500 block mb-2">OPERATOR</label>
+                <select
+                    id="research-organization"
+                    className="w-full bg-slate-950 border border-slate-700 p-2 text-slate-300 outline-none focus:border-cyan-500"
+                    onChange={(event) => updateFilter('organization', event.target.value)}
+                    value={searchParams.get('organization') || ''}
+                >
+                    <option value="">ALL OPERATORS</option>
+                    {organizations.map((organization) => <option key={organization} value={organization}>{organization}</option>)}
+                </select>
+            </div>
 
-                <div>
-                    <label className="text-slate-500 block mb-1">DESTINATION</label>
-                    <select
-                        className="w-full bg-slate-900 border border-slate-700 p-2 text-slate-300 outline-none focus:border-cyan-500"
-                        onChange={(e) => handleFilterChange('destination', e.target.value)}
-                        value={searchParams.get('destination') || ''}
-                    >
-                        <option value="">ALL DESTINATIONS</option>
-                        <option value="Earth Orbit">Earth Orbit</option>
-                        <option value="Moon">Moon</option>
-                        <option value="Mars">Mars</option>
-                        <option value="Outer Solar System">Outer Solar System</option>
-                    </select>
-                </div>
+            <div>
+                <label htmlFor="research-destination" className="text-slate-500 block mb-2">DESTINATION</label>
+                <select
+                    id="research-destination"
+                    className="w-full bg-slate-950 border border-slate-700 p-2 text-slate-300 outline-none focus:border-cyan-500"
+                    onChange={(event) => updateFilter('destination', event.target.value)}
+                    value={searchParams.get('destination') || ''}
+                >
+                    <option value="">ALL DESTINATIONS</option>
+                    {destinations.map((destination) => <option key={destination} value={destination}>{destination}</option>)}
+                </select>
             </div>
         </div>
-    )
+    );
 }
