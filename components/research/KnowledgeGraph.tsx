@@ -14,11 +14,7 @@ type GraphNode = {
     category?: string;
     year?: number;
 };
-type GraphLink = {
-    source: string | GraphNode;
-    target: string | GraphNode;
-    label: string;
-};
+type GraphLink = { source: string | GraphNode; target: string | GraphNode; label: string };
 type MissionRecord = Mission & { destination?: string };
 
 export default function KnowledgeGraph({ artifacts, missions }: { artifacts: Artifact[]; missions: Mission[] }) {
@@ -30,15 +26,9 @@ export default function KnowledgeGraph({ artifacts, missions }: { artifacts: Art
     useEffect(() => {
         const container = containerRef.current;
         if (!container) return;
-
         const observer = new ResizeObserver((entries) => {
             const entry = entries[0];
-            if (entry) {
-                setDimensions({
-                    width: entry.contentRect.width,
-                    height: entry.contentRect.height,
-                });
-            }
+            if (entry) setDimensions({ width: entry.contentRect.width, height: entry.contentRect.height });
         });
         observer.observe(container);
         return () => observer.disconnect();
@@ -51,55 +41,28 @@ export default function KnowledgeGraph({ artifacts, missions }: { artifacts: Art
 
         (missions as MissionRecord[]).forEach((mission) => {
             const missionId = `m_${mission.id}`;
-            nodesMap.set(missionId, {
-                id: missionId,
-                name: mission.name,
-                group: 'MISSION',
-                val: 5,
-            });
+            nodesMap.set(missionId, { id: missionId, name: mission.name, group: 'MISSION', val: 5 });
 
             if (mission.destination) {
                 const destinationId = `dest_${mission.destination}`;
-                nodesMap.set(destinationId, {
-                    id: destinationId,
-                    name: mission.destination,
-                    group: 'DESTINATION',
-                    val: 3,
-                });
+                nodesMap.set(destinationId, { id: destinationId, name: mission.destination, group: 'DESTINATION', val: 3 });
                 links.push({ source: missionId, target: destinationId, label: 'TARGETS' });
             }
         });
 
         activeArtifacts.forEach((artifact) => {
             nodesMap.set(`a_${artifact.id}`, {
-                id: `a_${artifact.id}`,
-                name: artifact.name,
-                group: 'ARTIFACT',
-                val: 2,
-                category: artifact.category,
-                year: artifact.year,
+                id: `a_${artifact.id}`, name: artifact.name, group: 'ARTIFACT', val: 2,
+                category: artifact.category, year: artifact.year,
             });
 
             if (artifact.mission && nodesMap.has(`m_${artifact.mission}`)) {
-                links.push({
-                    source: `a_${artifact.id}`,
-                    target: `m_${artifact.mission}`,
-                    label: 'PART OF',
-                });
+                links.push({ source: `a_${artifact.id}`, target: `m_${artifact.mission}`, label: 'PART OF' });
             }
             if (artifact.organization) {
                 const organizationId = `org_${artifact.organization}`;
-                nodesMap.set(organizationId, {
-                    id: organizationId,
-                    name: artifact.organization,
-                    group: 'ORGANIZATION',
-                    val: 4,
-                });
-                links.push({
-                    source: `a_${artifact.id}`,
-                    target: organizationId,
-                    label: 'OPERATED BY',
-                });
+                nodesMap.set(organizationId, { id: organizationId, name: artifact.organization, group: 'ORGANIZATION', val: 4 });
+                links.push({ source: `a_${artifact.id}`, target: organizationId, label: 'OPERATED BY' });
             }
         });
 
@@ -128,11 +91,7 @@ export default function KnowledgeGraph({ artifacts, missions }: { artifacts: Art
                             {focusedNode.year && <div>YEAR: {focusedNode.year}</div>}
                         </>
                     )}
-                    <button
-                        type="button"
-                        onClick={() => setFocusedNode(null)}
-                        className="mt-4 px-3 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 w-full text-slate-300 transition-colors"
-                    >
+                    <button type="button" onClick={() => setFocusedNode(null)} className="mt-4 px-3 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 w-full text-slate-300 transition-colors">
                         CLOSE
                     </button>
                 </div>
