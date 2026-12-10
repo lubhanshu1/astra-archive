@@ -1,25 +1,26 @@
-'use client'
-import { useState, useEffect } from 'react';
+'use client';
+
+import { useSyncExternalStore } from 'react';
+
+function subscribe(onChange: () => void) {
+    window.addEventListener('online', onChange);
+    window.addEventListener('offline', onChange);
+    return () => {
+        window.removeEventListener('online', onChange);
+        window.removeEventListener('offline', onChange);
+    };
+}
+
+function getSnapshot() {
+    return !navigator.onLine;
+}
+
+function getServerSnapshot() {
+    return false;
+}
 
 export default function OfflineBanner() {
-    const [isOffline, setIsOffline] = useState(false);
-
-    useEffect(() => {
-        // Check initial state
-        setIsOffline(!navigator.onLine);
-
-        // Setup listeners for network changes
-        const handleOnline = () => setIsOffline(false);
-        const handleOffline = () => setIsOffline(true);
-
-        window.addEventListener('online', handleOnline);
-        window.addEventListener('offline', handleOffline);
-
-        return () => {
-            window.removeEventListener('online', handleOnline);
-            window.removeEventListener('offline', handleOffline);
-        };
-    }, []);
+    const isOffline = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
     if (!isOffline) return null;
 
