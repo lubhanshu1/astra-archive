@@ -1,39 +1,23 @@
-'use client'
-import { useProgress } from '@react-three/drei'
-import { useEffect, useState } from 'react'
+'use client';
+
+import { useProgress } from '@react-three/drei';
+import { useEffect, useState } from 'react';
 
 export default function SystemsLoader() {
-    // We added 'total' to check if there are actual files in the queue
-    const { active, progress, item, total } = useProgress()
-    const [visible, setVisible] = useState(true)
-    const [simulatedProgress, setSimulatedProgress] = useState(0)
+    const { active, progress, item, total } = useProgress();
+    const [visible, setVisible] = useState(true);
+    const ready = total === 0 || (!active && progress >= 100);
 
     useEffect(() => {
-        let timer: NodeJS.Timeout;
+        if (!ready) return;
+        const delay = total === 0 ? 1300 : 800;
+        const timer = window.setTimeout(() => setVisible(false), delay);
+        return () => window.clearTimeout(timer);
+    }, [ready, total]);
 
-        if (total === 0) {
-            // SCENARIO 1: No external files to load (Procedural mode). 
-            // Force the boot sequence to complete quickly.
-            setSimulatedProgress(50)
-            timer = setTimeout(() => {
-                setSimulatedProgress(100)
-                setTimeout(() => setVisible(false), 800)
-            }, 500)
-        } else {
-            // SCENARIO 2: Actual 3D models/textures are downloading.
-            // Rely on the real loading manager's progress.
-            setSimulatedProgress(progress)
-            if (!active && progress === 100) {
-                timer = setTimeout(() => setVisible(false), 800)
-            }
-        }
+    if (!visible) return null;
 
-        return () => clearTimeout(timer)
-    }, [active, progress, total])
-
-    if (!visible) return null
-
-    const displayProgress = total === 0 ? simulatedProgress : progress
+    const displayProgress = total === 0 ? 100 : progress;
 
     return (
         <div className="fixed inset-0 z-[100] bg-slate-950 flex flex-col items-center justify-center font-mono text-xs text-cyan-500 transition-opacity duration-500">
@@ -47,16 +31,13 @@ export default function SystemsLoader() {
                     <div className="animate-pulse">MOUNTING KERNEL... OK</div>
                     <div>INITIALIZING WEBGL RENDERER... OK</div>
                     {item && <div className="truncate text-cyan-400">LOADING: {item}</div>}
-                    {displayProgress === 100 && <div className="text-white">ALL SYSTEMS NOMINAL.</div>}
+                    {ready && <div className="text-white">ALL SYSTEMS NOMINAL.</div>}
                 </div>
 
                 <div className="w-full h-1 bg-slate-900 overflow-hidden">
-                    <div
-                        className="h-full bg-cyan-500 transition-all duration-200 ease-out"
-                        style={{ width: `${displayProgress}%` }}
-                    />
+                    <div className="h-full bg-cyan-500 transition-all duration-200 ease-out" style={{ width: `${displayProgress}%` }} />
                 </div>
             </div>
         </div>
-    )
+    );
 }
