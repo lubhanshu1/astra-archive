@@ -1,11 +1,23 @@
-'use client'
-import { Artifact } from '@/lib/types';
+'use client';
+
+import type { Artifact } from '@/lib/types';
+
+type SourceMetadata = {
+    mass?: string;
+    destination?: string;
+    year?: string;
+};
+
+type ArtifactWithSources = Artifact & {
+    sourceMetadata?: SourceMetadata;
+};
 
 export default function DataProvenance({ artifact }: { artifact: Artifact }) {
-    const fields = [
-        { label: 'MASS', value: artifact.mass ? `${artifact.mass} kg` : null, source: (artifact as any).sourceMetadata?.mass },
-        { label: 'DESTINATION', value: artifact.destination, source: (artifact as any).sourceMetadata?.destination },
-        { label: 'YEAR', value: artifact.year, source: (artifact as any).sourceMetadata?.year }
+    const sourceMetadata = (artifact as ArtifactWithSources).sourceMetadata;
+    const fields: Array<{ label: string; value: string | number | null | undefined; source?: string }> = [
+        { label: 'MASS', value: artifact.mass ? `${artifact.mass} kg` : null, source: sourceMetadata?.mass },
+        { label: 'DESTINATION', value: artifact.destination, source: sourceMetadata?.destination },
+        { label: 'YEAR', value: artifact.year, source: sourceMetadata?.year },
     ];
 
     return (
@@ -21,16 +33,16 @@ export default function DataProvenance({ artifact }: { artifact: Artifact }) {
                     </tr>
                 </thead>
                 <tbody>
-                    {fields.map((f, i) => (
-                        <tr key={i} className="border-b border-slate-800/50 text-slate-300">
-                            <td className="py-2">{f.label}</td>
-                            <td className="py-2">{f.value || 'DATA UNAVAILABLE'}</td>
+                    {fields.map((field) => (
+                        <tr key={field.label} className="border-b border-slate-800/50 text-slate-300">
+                            <td className="py-2">{field.label}</td>
+                            <td className="py-2">{field.value ?? 'DATA UNAVAILABLE'}</td>
                             <td className="py-2">
-                                {f.value ? <span className="text-emerald-400">VERIFIED</span> : <span className="text-slate-600">—</span>}
+                                {field.value !== null && field.value !== undefined
+                                    ? <span className="text-emerald-400">RECORDED</span>
+                                    : <span className="text-slate-600">—</span>}
                             </td>
-                            <td className="py-2 text-cyan-600 hover:text-cyan-400 cursor-pointer">
-                                {f.source || '—'}
-                            </td>
+                            <td className="py-2 text-cyan-600">{field.source || '—'}</td>
                         </tr>
                     ))}
                 </tbody>
