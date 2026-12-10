@@ -12,8 +12,5 @@ export default getRequestConfig(async ({ locale }) => {
     const selectedLocale = locale as keyof typeof messageLoaders;
     const messages = await messageLoaders[selectedLocale]();
 
-    return {
-        locale: selectedLocale,
-        messages: messages.default,
-    };
+    return { locale: selectedLocale, messages: messages.default };
 });
